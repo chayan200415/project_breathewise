@@ -108,7 +108,7 @@ app.get('*', (req, res, next) => {
 // Error handler (must be last)
 app.use(errorHandler);
 
-if (!process.env.VITEST) {
+if (!process.env.VITEST && !process.env.VERCEL) {
   app.listen(PORT, () => {
     const mode = process.env.DEMO_MODE === 'true' ? 'DEMO' : 'LIVE';
     console.log(`🌿 BreatheWise AI Server running on port ${PORT} [${mode} mode]`);
