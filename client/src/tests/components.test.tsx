@@ -1,7 +1,7 @@
 /**
  * Frontend Component & Interaction Tests
  */
-import '@testing-library/jest-dom/vitest';
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -62,13 +62,13 @@ describe('UI Primitives', () => {
 
   it('renders DemoBanner with non-live notice', () => {
     render(<DemoBanner />);
-    expect(screen.getByRole('status')).toHaveTextContent(/demo mode/i);
+    expect(screen.getByRole('status').textContent).toMatch(/demo mode/i);
   });
 
   it('renders ErrorState with retry button', () => {
     const onRetry = vi.fn();
     render(<ErrorState message="Network failed" onRetry={onRetry} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Network failed');
+    expect(screen.getByRole('alert').textContent).toContain('Network failed');
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -90,8 +90,8 @@ describe('Pages Rendering & Interactions', () => {
         <LandingPage />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/breathe better/i);
-    expect(screen.getByRole('link', { name: /view air quality/i })).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/breathe better/i);
+    expect(screen.getByRole('link', { name: /view air quality/i }).getAttribute('href')).toBe('/dashboard');
   });
 
   it('renders DashboardPage, loads demo AQI, and supports standard toggle', async () => {
@@ -104,11 +104,11 @@ describe('Pages Rendering & Interactions', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Bangalore')).toBeInTheDocument();
+      expect(screen.getByText('Bangalore')).toBeDefined();
     });
-    expect(screen.getByText('71')).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: /search for a city/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'India NAQI' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('71')).toBeDefined();
+    expect(screen.getByRole('searchbox', { name: /search for a city/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'India NAQI' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('renders AssistantPage and submits a user question', async () => {
@@ -134,9 +134,9 @@ describe('Pages Rendering & Interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/keep windows closed/i)).toBeInTheDocument();
+      expect(screen.getByText(/keep windows closed/i)).toBeDefined();
     });
-    expect(screen.getByText('Run HEPA purifier')).toBeInTheDocument();
+    expect(screen.getByText('Run HEPA purifier')).toBeDefined();
   });
 
   it('renders SimulatorPage and displays emissions comparison results', async () => {
@@ -161,9 +161,9 @@ describe('Pages Rendering & Interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: /compare emissions/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('92%')).toBeInTheDocument();
+      expect(screen.getByText('92%')).toBeDefined();
     });
-    expect(screen.getByText(/1380.6 kg/i)).toBeInTheDocument();
-    expect(screen.getByText(/do not directly equal citywide AQI/i)).toBeInTheDocument();
+    expect(screen.getByText(/1380.6 kg/i)).toBeDefined();
+    expect(screen.getByText(/do not directly equal citywide AQI/i)).toBeDefined();
   });
 });
