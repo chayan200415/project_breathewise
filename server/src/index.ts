@@ -97,10 +97,34 @@ app.get('*', (req, res, next) => {
   }
   res.send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>BreatheWise AI</title></head>
-<body style="font-family:sans-serif;text-align:center;padding:40px;">
-  <h1 style="color:#059669;">🌿 BreatheWise AI Server Online</h1>
-  <p><a href="http://localhost:5173" style="color:#059669;font-weight:bold;font-size:18px;">Open Web App on Port 5173 &rarr;</a></p>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BreatheWise AI - API Server</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+    .card { background: white; padding: 36px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); max-width: 520px; width: 100%; text-align: center; border: 1px solid #e2e8f0; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; background: #ecfdf5; color: #065f46; padding: 6px 16px; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    h1 { color: #0f172a; font-size: 26px; margin: 0 0 10px; }
+    p { color: #64748b; line-height: 1.6; font-size: 15px; margin: 0 0 24px; }
+    .links { display: flex; flex-direction: column; gap: 10px; text-align: left; background: #f1f5f9; padding: 16px; border-radius: 12px; margin-bottom: 24px; }
+    .links a { color: #059669; text-decoration: none; font-weight: 500; font-size: 14px; }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge"><span class="dot"></span> BreatheWise AI Server is Live</div>
+    <h1>🌿 BreatheWise AI Backend</h1>
+    <p>The backend API server and Gemini AI services are deployed and healthy!</p>
+    <div class="links">
+      <div><strong>Active Endpoints:</strong></div>
+      <div>&bull; <a href="/api/health">/api/health</a> &mdash; System Status &amp; Mode</div>
+      <div>&bull; <a href="/api/aqi?city=Delhi">/api/aqi?city=Delhi</a> &mdash; Live AQI Data</div>
+      <div>&bull; <a href="/api/aqi/demo-scenarios">/api/aqi/demo-scenarios</a> &mdash; Scenarios</div>
+    </div>
+  </div>
 </body>
 </html>`);
 });
