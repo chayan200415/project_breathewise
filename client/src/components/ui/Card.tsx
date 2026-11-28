@@ -1,7 +1,12 @@
+/**
+ * Card — Container component with optional glass morphism, hover lift, and
+ * configurable padding. Renders as `<div>`, `<article>`, or `<section>`.
+ */
 import { type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import clsx from 'clsx';
 
+/** Props for the {@link Card} component. */
 interface CardProps {
   children: ReactNode;
   className?: string;

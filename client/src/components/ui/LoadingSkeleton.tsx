@@ -1,5 +1,13 @@
+/**
+ * LoadingSkeleton — Animated placeholder rendered while content is loading.
+ *
+ * Three variants: `text` (horizontal bars), `card` (large rectangle), and
+ * `circle` (avatar placeholder). Includes `role="status"` and `sr-only` text
+ * for screen-reader accessibility.
+ */
 import clsx from 'clsx';
 
+/** Props for the {@link LoadingSkeleton} component. */
 interface LoadingSkeletonProps {
   className?: string;
   lines?: number;

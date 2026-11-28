@@ -1,19 +1,36 @@
+/**
+ * BreatheWise AI - Application Root Component
+ *
+ * Sets up routing, global state (AQI context), and error boundary.
+ * Pages are lazy-loaded with React.lazy for optimal bundle splitting
+ * (Suspense boundary lives inside Layout so Navbar/Footer stay mounted).
+ */
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AQIProvider } from '@/context/AQIContext';
 import { Layout } from '@/components/layout/Layout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
-import LandingPage from '@/pages/LandingPage';
-import DashboardPage from '@/pages/DashboardPage';
-import AssistantPage from '@/pages/AssistantPage';
-import RoutinePage from '@/pages/RoutinePage';
-import IndoorPage from '@/pages/IndoorPage';
-import LifestylePage from '@/pages/LifestylePage';
-import SimulatorPage from '@/pages/SimulatorPage';
-import FamilyPage from '@/pages/FamilyPage';
-import CommunityPage from '@/pages/CommunityPage';
-import SettingsPage from '@/pages/SettingsPage';
+/* ---------- Lazy-loaded page components for code splitting ---------- */
+const LandingPage = lazy(() => import('@/pages/LandingPage'));
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const AssistantPage = lazy(() => import('@/pages/AssistantPage'));
+const RoutinePage = lazy(() => import('@/pages/RoutinePage'));
+const IndoorPage = lazy(() => import('@/pages/IndoorPage'));
+const LifestylePage = lazy(() => import('@/pages/LifestylePage'));
+const SimulatorPage = lazy(() => import('@/pages/SimulatorPage'));
+const FamilyPage = lazy(() => import('@/pages/FamilyPage'));
+const CommunityPage = lazy(() => import('@/pages/CommunityPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 
+/**
+ * Root application component.
+ *
+ * Renders the entire SPA wrapped in:
+ * - {@link ErrorBoundary} — catches render errors with a recovery UI
+ * - {@link BrowserRouter} — client-side routing
+ * - {@link AQIProvider} — global air-quality state context
+ */
 export default function App() {
   return (
     <ErrorBoundary>

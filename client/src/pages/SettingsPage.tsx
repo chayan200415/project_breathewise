@@ -1,3 +1,6 @@
+/**
+ * SettingsPage — User profile, AQI standard, and local preferences persistence.
+ */
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, User, Bell, Shield, Info, Save, CheckCircle2 } from 'lucide-react';
@@ -20,7 +23,7 @@ function loadSavedSettings(): SavedSettings {
     location: '',
     commuteMethod: 'Car (Petrol)',
     notifications: true,
-    demoMode: true,
+    demoMode: false,
     aqiStandard: 'India NAQI',
   };
   try {
@@ -32,14 +35,19 @@ function loadSavedSettings(): SavedSettings {
   return defaults;
 }
 
+/** Settings page component. */
 export default function SettingsPage() {
-  const { setStandard } = useAQI();
+  const { setStandard, fetchByCity } = useAQI();
   const [profile, setProfile] = useState<SavedSettings>(loadSavedSettings);
   const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     localStorage.setItem('breathewise-profile', JSON.stringify(profile));
-    setStandard(profile.aqiStandard === 'India NAQI' ? 'india' : 'epa');
+    const std = profile.aqiStandard === 'India NAQI' ? 'india' : 'epa';
+    setStandard(std);
+    if (profile.location.trim().length >= 2) {
+      void fetchByCity(profile.location.trim(), std);
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -71,7 +79,7 @@ export default function SettingsPage() {
           <div className="text-sm text-slate-600 space-y-2">
             <p><strong>BreatheWise AI</strong> v1.0.0</p>
             <p>Built for the Urban Air Quality Challenge hackathon.</p>
-            <p>Powered by Google Gemini AI, OpenAQ, and OpenWeatherMap.</p>
+            <p>Powered by Google Gemini AI, Open-Meteo, OpenAQ, and OpenWeatherMap.</p>
             <p className="text-xs text-slate-400 mt-4">This application provides general environmental guidance, not medical advice.</p>
           </div>
         </Card>

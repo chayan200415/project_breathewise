@@ -1,5 +1,12 @@
+/**
+ * DemoBanner — Prominent alert shown whenever displayed data is sample/demo.
+ *
+ * Required by project guidelines: demo data must **never** be presented as live.
+ * This banner is rendered on every page that uses `aqiData.isDemo === true`.
+ */
 import { AlertTriangle } from 'lucide-react';
 
+/** Props for the {@link DemoBanner} component. */
 interface DemoBannerProps {
   source?: string;
 }

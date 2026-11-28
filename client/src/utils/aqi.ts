@@ -1,5 +1,10 @@
 /**
  * AQI Utility Functions
+ *
+ * Client-side helpers for AQI classification, formatting, and common utilities.
+ * Uses the same EPA / India NAQI breakpoint tables as the server for consistency.
+ *
+ * @module aqi
  */
 import type { AQICategory, AQIStandard } from '../types';
 
@@ -69,14 +74,26 @@ export const INDIA_AQI_CATEGORIES: AQICategory[] = [
   },
 ];
 
+/**
+ * Look up the AQI category object for a given AQI value and standard.
+ *
+ * @param aqi - Numeric AQI value (0–500).
+ * @param standard - Which scale to use: `'US EPA'` (default) or `'India NAQI'`.
+ * @returns The matching {@link AQICategory} with label, color, and health text.
+ */
 export function getAQICategory(aqi: number, standard: AQIStandard = 'US EPA'): AQICategory {
   const categories = standard === 'India NAQI' ? INDIA_AQI_CATEGORIES : AQI_CATEGORIES;
   for (const cat of categories) {
     if (aqi >= cat.range[0] && aqi <= cat.range[1]) return cat;
   }
-  return categories[categories.length - 1];
+  const fallback = categories[categories.length - 1];
+  if (!fallback) {
+    throw new Error('AQI categories list cannot be empty');
+  }
+  return fallback;
 }
 
+/** Return a color-coded emoji circle for a given AQI value (accessible label is added by callers). */
 export function getAQIIcon(aqi: number): string {
   if (aqi <= 50) return '🟢';
   if (aqi <= 100) return '🟡';
@@ -86,6 +103,7 @@ export function getAQIIcon(aqi: number): string {
   return '⚫';
 }
 
+/** Format an ISO-8601 timestamp into a human-readable Indian-locale string. */
 export function formatTimestamp(timestamp: string): string {
   try {
     const date = new Date(timestamp);
@@ -99,7 +117,12 @@ export function formatTimestamp(timestamp: string): string {
   }
 }
 
-/** Debounce utility */
+/**
+ * Debounce utility — delays invocation until `delay` ms after the last call.
+ *
+ * @param fn - The function to debounce.
+ * @param delay - Milliseconds to wait after the last invocation.
+ */
 export function debounce<T extends (...args: Parameters<T>) => void>(
   fn: T,
   delay: number
@@ -111,7 +134,7 @@ export function debounce<T extends (...args: Parameters<T>) => void>(
   };
 }
 
-/** Generate a unique ID */
+/** Generate a short unique ID suitable for React list keys and message identifiers. */
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2);
 }

@@ -1,10 +1,20 @@
 /**
- * AQI Context - Global air quality state management
+ * AQI Context — Global air quality state management.
+ *
+ * Provides a React context containing:
+ * - Current AQI data (`aqiData`), loading/error state, demo scenario list
+ * - Fetch helpers: `fetchByLocation`, `fetchByCity`, `loadDemoScenario`
+ * - AQI standard toggle (`standard`: `'epa'` | `'india'`)
+ *
+ * Wrap the application tree with `<AQIProvider>` and consume with `useAQI()`.
+ *
+ * @module AQIContext
  */
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import type { AQIData, DemoScenario } from '../types';
 import { fetchAQI, fetchDemoAQI, fetchDemoScenarios } from '../services/api';
 
+/** Shape of the AQI context value returned by {@link useAQI}. */
 export interface AQIContextType {
   aqiData: AQIData | null;
   loading: boolean;

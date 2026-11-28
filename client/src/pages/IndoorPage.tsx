@@ -1,11 +1,12 @@
+/**
+ * IndoorPage — Indoor Air Quality Advisor with CADR sizing estimator, checklist, and AI room advisor.
+ */
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Home, CheckCircle2, AlertTriangle, Lightbulb, Wind } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { DemoBanner } from '@/components/ui/DemoBanner';
-import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { AIAdvicePanel } from '@/components/ui/AIAdvicePanel';
 import { useAQI } from '@/context/AQIContext';
 import { getIndoorAdvice } from '@/services/api';
 import type { AIResponse } from '@/types';
@@ -43,6 +44,7 @@ const checklist = [
   ]},
 ];
 
+/** Indoor Air Quality Advisor page component. */
 export default function IndoorPage() {
   const { aqiData } = useAQI();
   const [selectedRoom, setSelectedRoom] = useState('Living Room');
@@ -50,11 +52,20 @@ export default function IndoorPage() {
   const [selectedConcerns, setSelectedConcerns] = useState<string[]>([]);
   const [advice, setAdvice] = useState<AIResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
 
   const handleGetAdvice = async () => {
     setLoading(true);
-    try { setAdvice(await getIndoorAdvice(aqiData, selectedRoom, selectedConcerns.join(', '))); } catch { setAdvice(null); } finally { setLoading(false); }
+    setError(null);
+    try {
+      setAdvice(await getIndoorAdvice(aqiData, selectedRoom, selectedConcerns.join(', ')));
+    } catch (err) {
+      setAdvice(null);
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const toggleCheck = (item: string) =>
@@ -147,23 +158,13 @@ export default function IndoorPage() {
           <Card className="mb-6">
             <label htmlFor="room-select" className="block text-sm font-medium text-slate-700 mb-2">Select Room</label>
             <select id="room-select" value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-2.5 mb-4 focus:ring-2 focus:ring-emerald-500">{rooms.map((r) => <option key={r}>{r}</option>)}</select>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Specific Concerns</label>
+            <span className="block text-sm font-medium text-slate-700 mb-2">Specific Concerns</span>
             <div className="flex flex-wrap gap-2 mb-4">
               {concerns.map((c) => <button key={c} type="button" onClick={() => setSelectedConcerns((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c])} className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${selectedConcerns.includes(c) ? 'bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`} aria-pressed={selectedConcerns.includes(c)}>{c}</button>)}
             </div>
-            <Button onClick={handleGetAdvice} loading={loading} fullWidth icon={<Lightbulb className="h-4 w-4" />}>Get Personalized Advice</Button>
+            <Button type="button" onClick={handleGetAdvice} loading={loading} fullWidth icon={<Lightbulb className="h-4 w-4" />}>Get Personalized Advice</Button>
           </Card>
-          {loading && <LoadingSkeleton variant="card" className="h-64" />}
-          {advice && !loading && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              {advice.isDemo && <div className="mb-4"><DemoBanner /></div>}
-              <Card>
-                <p className="text-slate-700 mb-4">{advice.message}</p>
-                {advice.recommendations?.map((rec, i) => <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 mb-3"><h4 className="font-semibold text-sm text-gray-900">{rec.action}</h4><p className="text-sm text-slate-600 mt-1">{rec.reason}</p><p className="text-xs text-emerald-700 mt-1">✅ {rec.benefit}</p></div>)}
-                {advice.disclaimer && <p className="text-xs text-slate-500 mt-4">{advice.disclaimer}</p>}
-              </Card>
-            </motion.div>
-          )}
+          <AIAdvicePanel response={advice} loading={loading} error={error} onRetry={handleGetAdvice} />
         </div>
       </div>
     </div>

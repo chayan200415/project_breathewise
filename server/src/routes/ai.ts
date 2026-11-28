@@ -1,31 +1,62 @@
 /**
  * AI Chat Routes
- * Endpoints for Gemini AI-powered assistance
+ * Endpoints for Gemini AI-powered assistance with Zod input validation.
  */
 import { Router } from 'express';
-import { chatWithAI, generateRoutinePlan } from '../services/geminiService.js';
+import { z } from 'zod';
+import { chatWithAI } from '../services/geminiService.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import type { AQIData } from '../types/aqi.js';
 
 export const aiRoutes = Router();
 
+const chatSchema = z.object({
+  message: z
+    .string({ required_error: 'Message is required and must be a string.' })
+    .min(1, 'Message is required and must be a string.')
+    .max(2000, 'Message is too long. Maximum 2000 characters.'),
+  aqiContext: z.unknown().nullable().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'model']),
+        parts: z.string().max(4000),
+      })
+    )
+    .optional(),
+});
+
+const indoorAdviceSchema = z.object({
+  aqiContext: z.unknown().nullable().optional(),
+  roomType: z.string().max(100).optional(),
+  concerns: z.string().max(500).optional(),
+});
+
+const familyProtectionSchema = z.object({
+  aqiContext: z.unknown().nullable().optional(),
+  ageGroups: z.array(z.string().max(80)).min(1, 'Please provide at least one age group.'),
+  concerns: z.string().max(500).optional(),
+});
+
+const greenLifestyleSchema = z.object({
+  aqiContext: z.unknown().nullable().optional(),
+  currentHabits: z.string().max(1000).optional(),
+  goals: z.string().max(500).optional(),
+});
+
 /** POST /api/ai/chat */
 aiRoutes.post('/chat', async (req, res, next) => {
   try {
-    const { message, aqiContext, history } = req.body;
-
-    if (!message || typeof message !== 'string') {
-      throw new ApiError('Message is required and must be a string.', 400);
+    const parsed = chatSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ApiError(parsed.error.issues[0]?.message || 'Invalid chat request.', 400);
     }
 
-    if (message.length > 2000) {
-      throw new ApiError('Message is too long. Maximum 2000 characters.', 400);
-    }
-
+    const { message, aqiContext, history } = parsed.data;
     const response = await chatWithAI(
       message,
-      aqiContext as AQIData | null,
-      Array.isArray(history) ? history.slice(-10) : []
+      (aqiContext ?? null) as AQIData | null,
+      history ? history.slice(-10) : []
     );
 
     res.json({ success: true, data: response });
@@ -37,7 +68,12 @@ aiRoutes.post('/chat', async (req, res, next) => {
 /** POST /api/ai/indoor-advice */
 aiRoutes.post('/indoor-advice', async (req, res, next) => {
   try {
-    const { aqiContext, roomType, concerns } = req.body;
+    const parsed = indoorAdviceSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ApiError(parsed.error.issues[0]?.message || 'Invalid indoor advice request.', 400);
+    }
+
+    const { aqiContext, roomType, concerns } = parsed.data;
 
     const prompt = `Provide detailed indoor air quality advice for a ${roomType || 'living room'}.
 ${concerns ? `Specific concerns: ${concerns}` : ''}
@@ -52,7 +88,7 @@ Include advice on:
 
 Important: Do NOT suggest that houseplants can replace proper air filtration. While some studies show plants may filter certain VOCs in lab conditions, their real-world impact on PM2.5 is negligible.`;
 
-    const response = await chatWithAI(prompt, aqiContext as AQIData | null);
+    const response = await chatWithAI(prompt, (aqiContext ?? null) as AQIData | null);
     res.json({ success: true, data: response });
   } catch (err) {
     next(err);
@@ -62,11 +98,12 @@ Important: Do NOT suggest that houseplants can replace proper air filtration. Wh
 /** POST /api/ai/family-protection */
 aiRoutes.post('/family-protection', async (req, res, next) => {
   try {
-    const { aqiContext, ageGroups, concerns } = req.body;
-
-    if (!Array.isArray(ageGroups) || ageGroups.length === 0) {
-      throw new ApiError('Please provide at least one age group.', 400);
+    const parsed = familyProtectionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ApiError(parsed.error.issues[0]?.message || 'Please provide at least one age group.', 400);
     }
+
+    const { aqiContext, ageGroups, concerns } = parsed.data;
 
     const prompt = `Provide family protection recommendations for a household with: ${ageGroups.join(', ')}.
 ${concerns ? `Specific concerns: ${concerns}` : ''}
@@ -81,7 +118,7 @@ For each age group, provide:
 Never collect or reference specific medical conditions. Use general age-appropriate guidance.
 Remind users to consult healthcare providers for personalized medical advice.`;
 
-    const response = await chatWithAI(prompt, aqiContext as AQIData | null);
+    const response = await chatWithAI(prompt, (aqiContext ?? null) as AQIData | null);
     res.json({ success: true, data: response });
   } catch (err) {
     next(err);
@@ -91,7 +128,12 @@ Remind users to consult healthcare providers for personalized medical advice.`;
 /** POST /api/ai/green-lifestyle */
 aiRoutes.post('/green-lifestyle', async (req, res, next) => {
   try {
-    const { aqiContext, currentHabits, goals } = req.body;
+    const parsed = greenLifestyleSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ApiError(parsed.error.issues[0]?.message || 'Invalid lifestyle request.', 400);
+    }
+
+    const { aqiContext, currentHabits, goals } = parsed.data;
 
     const prompt = `Provide sustainable lifestyle recommendations.
 Current habits: ${currentHabits || 'Not specified'}
@@ -106,7 +148,7 @@ Include:
 
 Be clear that personal emission reductions contribute to collective improvement but do not directly create measurable changes in local AQI readings.`;
 
-    const response = await chatWithAI(prompt, aqiContext as AQIData | null);
+    const response = await chatWithAI(prompt, (aqiContext ?? null) as AQIData | null);
     res.json({ success: true, data: response });
   } catch (err) {
     next(err);

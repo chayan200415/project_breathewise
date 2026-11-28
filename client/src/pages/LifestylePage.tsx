@@ -1,11 +1,12 @@
+/**
+ * LifestylePage — Green Lifestyle Coach with weekly sustainability challenges and AI tips.
+ */
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Leaf, Bike, Recycle, Zap, Trophy, CheckCircle2, Lightbulb } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { DemoBanner } from '@/components/ui/DemoBanner';
-import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { AIAdvicePanel } from '@/components/ui/AIAdvicePanel';
 import { useAQI } from '@/context/AQIContext';
 import { getGreenLifestyle } from '@/services/api';
 import type { AIResponse } from '@/types';
@@ -28,11 +29,13 @@ const sustainableTips = [
   { title: 'LED Lighting', description: 'LED bulbs use up to 75% less energy and last 25x longer than incandescent bulbs.', icon: '💡', impact: 'Low' },
 ];
 
+/** Green Lifestyle Coach page component. */
 export default function LifestylePage() {
   const { aqiData } = useAQI();
   const [completedChallenges, setCompletedChallenges] = useState<Set<number>>(new Set());
   const [aiAdvice, setAiAdvice] = useState<AIResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [currentHabits, setCurrentHabits] = useState('');
 
   const toggleChallenge = (id: number) =>
@@ -48,7 +51,15 @@ export default function LifestylePage() {
 
   const handleGetAdvice = async () => {
     setLoading(true);
-    try { setAiAdvice(await getGreenLifestyle(aqiData, currentHabits, 'Reduce carbon footprint')); } catch { setAiAdvice(null); } finally { setLoading(false); }
+    setError(null);
+    try {
+      setAiAdvice(await getGreenLifestyle(aqiData, currentHabits, 'Reduce carbon footprint'));
+    } catch (err) {
+      setAiAdvice(null);
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -73,7 +84,7 @@ export default function LifestylePage() {
                 <h3 className="font-semibold text-gray-900 mb-1">{ch.title}</h3>
                 <p className="text-sm text-slate-600 mb-3">{ch.description}</p>
                 <p className="text-xs text-emerald-700 mb-3">Impact: {ch.impact}</p>
-                <Button variant={done ? 'primary' : 'outline'} size="sm" fullWidth onClick={() => toggleChallenge(ch.id)} icon={done ? <CheckCircle2 className="h-4 w-4" /> : undefined}>{done ? 'Completed!' : 'Mark Complete'}</Button>
+                <Button type="button" variant={done ? 'primary' : 'outline'} size="sm" fullWidth onClick={() => toggleChallenge(ch.id)} icon={done ? <CheckCircle2 className="h-4 w-4" /> : undefined}>{done ? 'Completed!' : 'Mark Complete'}</Button>
               </Card>
             );
           })}
@@ -99,22 +110,12 @@ export default function LifestylePage() {
 
       <section aria-labelledby="ai-advice-heading">
         <h2 id="ai-advice-heading" className="text-xl font-bold text-gray-900 mb-4">Personalized AI Guidance</h2>
-        <Card>
+        <Card className="mb-4">
           <label htmlFor="current-habits" className="block text-sm font-medium text-slate-700 mb-2">Describe your current habits (optional)</label>
           <textarea id="current-habits" value={currentHabits} onChange={(e) => setCurrentHabits(e.target.value)} rows={3} className="w-full rounded-xl border border-slate-200 px-4 py-2.5 mb-4 focus:ring-2 focus:ring-emerald-500 resize-none" placeholder="e.g., I drive to work alone (20km), use AC all day, eat meat daily..." />
-          <Button onClick={handleGetAdvice} loading={loading} icon={<Lightbulb className="h-4 w-4" />}>Get Personalized Tips</Button>
+          <Button type="button" onClick={handleGetAdvice} loading={loading} icon={<Lightbulb className="h-4 w-4" />}>Get Personalized Tips</Button>
         </Card>
-        {loading && <div className="mt-4"><LoadingSkeleton variant="card" className="h-48" /></div>}
-        {aiAdvice && !loading && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4">
-            {aiAdvice.isDemo && <div className="mb-4"><DemoBanner /></div>}
-            <Card>
-              <p className="text-slate-700 mb-4">{aiAdvice.message}</p>
-              {aiAdvice.recommendations?.map((rec, i) => <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 mb-3"><h4 className="font-semibold text-sm">{rec.action}</h4><p className="text-sm text-slate-600 mt-1">{rec.reason}</p></div>)}
-              {aiAdvice.disclaimer && <p className="text-xs text-slate-500 mt-4">{aiAdvice.disclaimer}</p>}
-            </Card>
-          </motion.div>
-        )}
+        <AIAdvicePanel response={aiAdvice} loading={loading} error={error} onRetry={handleGetAdvice} />
       </section>
     </div>
   );

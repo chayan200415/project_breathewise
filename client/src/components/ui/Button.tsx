@@ -1,7 +1,14 @@
+/**
+ * Button — Reusable animated button with variant, size, loading, and icon support.
+ *
+ * Uses Framer Motion for press feedback (`whileTap`) and supports five visual
+ * variants: `primary`, `secondary`, `outline`, `ghost`, and `danger`.
+ */
 import { type ReactNode } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import clsx from 'clsx';
 
+/** Props for the {@link Button} component. */
 interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg';

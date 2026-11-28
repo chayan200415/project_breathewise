@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import app from '../src/index.js';
+import { geocodeCity } from '../src/services/aqiService.js';
 
 describe('API Integration Tests', () => {
   beforeAll(() => {
@@ -141,5 +142,51 @@ describe('API Integration Tests', () => {
       .post('/api/simulator/calculate')
       .send({ distanceKm: -5, vehicleType: 'bus', daysPerWeek: 5 });
     expect(badDist.status).toBe(400);
+  });
+
+  it('POST /api/ai/family-protection validates ageGroups array with Zod', async () => {
+    const emptyGroups = await request(app)
+      .post('/api/ai/family-protection')
+      .send({ ageGroups: [] });
+    expect(emptyGroups.status).toBe(400);
+
+    const validRes = await request(app)
+      .post('/api/ai/family-protection')
+      .send({ ageGroups: ['Children (3–12 years)'], aqiContext: null });
+    expect(validRes.status).toBe(200);
+    expect(validRes.body.success).toBe(true);
+    expect(Array.isArray(validRes.body.data.recommendations)).toBe(true);
+  });
+
+  it('POST /api/ai/indoor-advice and /api/ai/green-lifestyle return structured guidance', async () => {
+    const indoorRes = await request(app)
+      .post('/api/ai/indoor-advice')
+      .send({ roomType: 'Bedroom', concerns: 'Ventilation' });
+    expect(indoorRes.status).toBe(200);
+    expect(indoorRes.body.success).toBe(true);
+    expect(indoorRes.body.data.message).toBeTruthy();
+
+    const lifestyleRes = await request(app)
+      .post('/api/ai/green-lifestyle')
+      .send({ currentHabits: 'Driving daily', goals: 'Reduce CO2' });
+    expect(lifestyleRes.status).toBe(200);
+    expect(lifestyleRes.body.success).toBe(true);
+    expect(lifestyleRes.body.data.message).toBeTruthy();
+  });
+
+  it('POST /api/routine/generate rejects missing preferences object', async () => {
+    const badRes = await request(app).post('/api/routine/generate').send({});
+    expect(badRes.status).toBe(400);
+  });
+
+  it('geocodeCity resolves major Indian and global cities accurately', async () => {
+    const mumbai = await geocodeCity('Mumbai');
+    expect(mumbai).not.toBeNull();
+    expect(mumbai!.lat).toBeCloseTo(19.07, 0);
+    expect(mumbai!.country).toBe('India');
+
+    const london = await geocodeCity('London');
+    expect(london).not.toBeNull();
+    expect(london!.country).toBe('United Kingdom');
   });
 });

@@ -1,6 +1,13 @@
+/**
+ * ErrorState — Empty-state card shown when an API call fails or returns no data.
+ *
+ * Supports three visual variants: `error` (default), `offline`, and `empty`.
+ * An optional retry callback adds a "Try Again" button.
+ */
 import { AlertTriangle, RefreshCw, WifiOff } from 'lucide-react';
 import { Button } from './Button';
 
+/** Props for the {@link ErrorState} component. */
 interface ErrorStateProps {
   title?: string;
   message: string;

@@ -1,7 +1,9 @@
+/**
+ * DashboardPage — Real-time & demo AQI monitoring dashboard with dual-standard toggle.
+ */
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Wind, Thermometer, Droplets, Clock, Info, AlertCircle, Cloud, TrendingUp } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -10,6 +12,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { DemoBanner } from '@/components/ui/DemoBanner';
 import { useAQI } from '@/context/AQIContext';
 import { getAQICategory, getAQIIcon, formatTimestamp } from '@/utils/aqi';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const pollutantInfo: Record<string, { name: string; fullName: string; icon: string; fallbackDesc: string }> = {
   pm25: { name: 'PM2.5', fullName: 'Fine Particulate Matter', icon: '🔬', fallbackDesc: 'Particles smaller than 2.5 µm that can enter deep into lungs and bloodstream.' },
@@ -20,6 +23,22 @@ const pollutantInfo: Record<string, { name: string; fullName: string; icon: stri
   o3: { name: 'O₃', fullName: 'Ground-Level Ozone', icon: '☀️', fallbackDesc: 'Formed when sunlight reacts with pollutants from vehicles and industry.' },
 };
 
+/** Read user's saved default location from localStorage if configured. */
+function getSavedDefaultCity(): string | null {
+  try {
+    const raw = localStorage.getItem('breathewise-profile');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { location?: string };
+      const trimmed = parsed.location?.trim();
+      if (trimmed && trimmed.length >= 2) return trimmed;
+    }
+  } catch {
+    // Ignore storage read error
+  }
+  return null;
+}
+
+/** Air Quality Dashboard page component. */
 export default function DashboardPage() {
   const {
     aqiData, loading, error, demoScenarios, activeScenario, standard, setStandard,
@@ -35,8 +54,15 @@ export default function DashboardPage() {
     if (initializedRef.current) return;
     initializedRef.current = true;
     void loadDemoScenarios();
-    if (!aqiData) void loadDemoScenario('moderate');
-  }, [aqiData, loadDemoScenario, loadDemoScenarios]);
+    if (!aqiData) {
+      const savedCity = getSavedDefaultCity();
+      if (savedCity) {
+        void fetchByCity(savedCity);
+      } else {
+        void loadDemoScenario('moderate');
+      }
+    }
+  }, [aqiData, fetchByCity, loadDemoScenario, loadDemoScenarios]);
 
   useEffect(() => {
     return () => {

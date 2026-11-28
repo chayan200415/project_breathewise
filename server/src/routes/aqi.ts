@@ -3,7 +3,7 @@
  * Endpoints for air quality data retrieval
  */
 import { Router } from 'express';
-import { getAQIData, applyAQIStandard } from '../services/aqiService.js';
+import { getAQIData, applyAQIStandard, geocodeCity } from '../services/aqiService.js';
 import { validateCoordinates, validateLocation } from '../middleware/requestValidator.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { demoScenarios } from '../services/demoData.js';
@@ -38,11 +38,29 @@ aqiRoutes.get('/', async (req, res, next) => {
       throw new ApiError('Please provide coordinates (lat, lon) or a city name.', 400);
     }
 
+    let resolvedCity = validCity || undefined;
+    let resolvedCountry: string | undefined;
+
+    if (!coords && validCity) {
+      if (process.env.DEMO_MODE === 'true') {
+        coords = { lat: 28.6139, lon: 77.209 };
+      } else {
+        const geocoded = await geocodeCity(validCity);
+        if (!geocoded) {
+          throw new ApiError(`City "${validCity}" could not be found. Please check spelling or use coordinates.`, 404);
+        }
+        coords = { lat: geocoded.lat, lon: geocoded.lon };
+        resolvedCity = geocoded.name;
+        resolvedCountry = geocoded.country;
+      }
+    }
+
     const data = await getAQIData(
-      coords?.lat ?? 28.6139,
-      coords?.lon ?? 77.209,
-      validCity || undefined,
-      parseStandard(standard)
+      coords!.lat,
+      coords!.lon,
+      resolvedCity,
+      parseStandard(standard),
+      resolvedCountry
     );
 
     res.json({ success: true, data });

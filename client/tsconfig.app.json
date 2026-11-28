@@ -19,6 +19,10 @@
       "@/*": ["./src/*"]
     },
 
+    /* Strict type checking */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,

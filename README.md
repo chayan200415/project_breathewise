@@ -147,9 +147,9 @@ npx vitest run --config vitest.config.ts
 | Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4 |
 | UI | Framer Motion, Lucide React, Recharts |
 | Backend | Node.js, Express.js, TypeScript |
-| AI | Google Gemini API (gemini-2.0-flash) |
-| Data | OpenAQ API, OpenWeatherMap API |
-| Testing | Vitest, React Testing Library |
+| AI | Google Gemini API (gemini-3.1-flash-lite with multi-model fallback) |
+| Data | Open-Meteo Air Quality & Geocoding API, OpenAQ v3, OpenWeatherMap |
+| Testing | Vitest, React Testing Library, Supertest |
 | Security | Helmet, express-rate-limit, validator.js, Zod |
 
 ## 📡 API Endpoints

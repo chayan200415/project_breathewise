@@ -8,6 +8,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { DemoBanner } from '@/components/ui/DemoBanner';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { AIAdvicePanel } from '@/components/ui/AIAdvicePanel';
+import { Navbar } from '@/components/layout/Navbar';
 import { AQIProvider } from '@/context/AQIContext';
 import LandingPage from '@/pages/LandingPage';
 import DashboardPage from '@/pages/DashboardPage';
@@ -71,6 +73,51 @@ describe('UI Primitives', () => {
     expect(screen.getByRole('alert').textContent).toContain('Network failed');
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders AIAdvicePanel across loading, error, and recommendation states', () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<AIAdvicePanel response={null} loading error={null} />);
+    expect(screen.getByRole('status')).toBeDefined();
+
+    rerender(<AIAdvicePanel response={null} loading={false} error="AI failed" onRetry={onRetry} />);
+    expect(screen.getByRole('alert').textContent).toContain('AI failed');
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <AIAdvicePanel
+        response={{
+          message: 'Follow these steps.',
+          isDemo: true,
+          recommendations: [
+            { action: 'Use HEPA purifier', reason: 'High PM2.5', when: 'Night', benefit: 'Cleaner sleep', confidence: 'high' },
+          ],
+          disclaimer: 'General guidance only.',
+        }}
+        loading={false}
+        error={null}
+        showSchedule
+      />
+    );
+    expect(screen.getByText('Follow these steps.')).toBeDefined();
+    expect(screen.getByText('Use HEPA purifier')).toBeDefined();
+    expect(screen.getByText('Night')).toBeDefined();
+  });
+
+  it('toggles Navbar More dropdown accessibly via click and Escape', () => {
+    render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>
+    );
+    const moreBtn = screen.getByRole('button', { name: /more/i });
+    expect(moreBtn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(moreBtn);
+    expect(moreBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('menuitem', { name: /impact simulator/i })).toBeDefined();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(moreBtn.getAttribute('aria-expanded')).toBe('false');
   });
 });
 

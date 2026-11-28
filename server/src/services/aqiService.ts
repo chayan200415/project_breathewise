@@ -1,8 +1,9 @@
 /**
  * AQI Service
- * Fetches air quality data from OpenAQ API and weather data from OpenWeatherMap
- * Includes in-memory TTL caching and Indian NAQI calculation support
- * Falls back to demo data when APIs are unavailable
+ * Fetches live air quality data from OpenAQ v3 / Open-Meteo Air Quality API
+ * and weather data from OpenWeatherMap / Open-Meteo Weather API.
+ * Includes in-memory TTL caching, city geocoding, and US EPA + India NAQI support.
+ * Falls back to clearly-marked demo data when APIs are unavailable or DEMO_MODE=true.
  */
 import type { AQIData, AQIStandard } from '../types/aqi.js';
 import { getAQICategory, getIndiaAQICategory } from '../types/aqi.js';
@@ -10,13 +11,82 @@ import { getDemoAQI } from './demoData.js';
 
 const OPENAQ_BASE = 'https://api.openaq.org/v3';
 const WEATHER_BASE = 'https://api.openweathermap.org/data/2.5';
+const OPEN_METEO_GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
 
-// In-memory TTL cache (5 minutes) to prevent redundant external API calls
+/** Resolved geographic location returned by {@link geocodeCity}. */
+export interface GeocodedCity {
+  lat: number;
+  lon: number;
+  name: string;
+  country: string;
+}
+
+const KNOWN_CITIES: Record<string, GeocodedCity> = {
+  delhi: { lat: 28.6139, lon: 77.209, name: 'Delhi', country: 'India' },
+  'new delhi': { lat: 28.6139, lon: 77.209, name: 'New Delhi', country: 'India' },
+  mumbai: { lat: 19.076, lon: 72.8777, name: 'Mumbai', country: 'India' },
+  bangalore: { lat: 12.9716, lon: 77.5946, name: 'Bangalore', country: 'India' },
+  bengaluru: { lat: 12.9716, lon: 77.5946, name: 'Bengaluru', country: 'India' },
+  chennai: { lat: 13.0827, lon: 80.2707, name: 'Chennai', country: 'India' },
+  kolkata: { lat: 22.5726, lon: 88.3639, name: 'Kolkata', country: 'India' },
+  hyderabad: { lat: 17.385, lon: 78.4867, name: 'Hyderabad', country: 'India' },
+  lucknow: { lat: 26.8467, lon: 80.9462, name: 'Lucknow', country: 'India' },
+  shimla: { lat: 31.1048, lon: 77.1734, name: 'Shimla', country: 'India' },
+  pune: { lat: 18.5204, lon: 73.8567, name: 'Pune', country: 'India' },
+  ahmedabad: { lat: 23.0225, lon: 72.5714, name: 'Ahmedabad', country: 'India' },
+  jaipur: { lat: 26.9124, lon: 75.7873, name: 'Jaipur', country: 'India' },
+  london: { lat: 51.5072, lon: -0.1276, name: 'London', country: 'United Kingdom' },
+  'new york': { lat: 40.7128, lon: -74.006, name: 'New York', country: 'United States' },
+  tokyo: { lat: 35.6762, lon: 139.6503, name: 'Tokyo', country: 'Japan' },
+  singapore: { lat: 1.3521, lon: 103.8198, name: 'Singapore', country: 'Singapore' },
+  paris: { lat: 48.8566, lon: 2.3522, name: 'Paris', country: 'France' },
+};
+
+// In-memory TTL cache (5 minutes for AQI, 24 hours for geocoding)
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const GEOCODE_TTL_MS = 24 * 60 * 60 * 1000;
 const aqiCache = new Map<string, { data: AQIData; expiresAt: number }>();
+const geocodeCache = new Map<string, { result: GeocodedCity; expiresAt: number }>();
 
+/** Clear the in-memory AQI and geocode caches (primarily for testing). */
 export function clearAQICache(): void {
   aqiCache.clear();
+  geocodeCache.clear();
+}
+
+/**
+ * Resolve a city name into coordinates and country using Open-Meteo Geocoding API
+ * with an in-memory cache and static fallback lookup for major global cities.
+ */
+export async function geocodeCity(city: string): Promise<GeocodedCity | null> {
+  const key = city.trim().toLowerCase();
+  const cached = geocodeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.result;
+  }
+
+  try {
+    const url = `${OPEN_METEO_GEOCODE}?name=${encodeURIComponent(city.trim())}&count=1&language=en&format=json`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (resp.ok) {
+      const data = await resp.json();
+      const first = data?.results?.[0];
+      if (first && typeof first.latitude === 'number' && typeof first.longitude === 'number') {
+        const resolved: GeocodedCity = {
+          lat: first.latitude,
+          lon: first.longitude,
+          name: first.name || city.trim(),
+          country: first.country || 'Unknown',
+        };
+        geocodeCache.set(key, { result: resolved, expiresAt: Date.now() + GEOCODE_TTL_MS });
+        return resolved;
+      }
+    }
+  } catch {
+    // Network unavailable or timeout — fall back to known cities table
+  }
+
+  return KNOWN_CITIES[key] ?? null;
 }
 
 /** Fetch AQI from OpenAQ v3 API */
@@ -162,7 +232,8 @@ async function fetchOpenMeteoWeather(lat: number, lon: number): Promise<AQIData[
 async function fetchOpenMeteoAirQuality(
   lat: number,
   lon: number,
-  city?: string
+  city?: string,
+  country?: string
 ): Promise<Partial<AQIData> | null> {
   try {
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi&hourly=pm2_5,pm10,us_aqi&forecast_days=2`;
@@ -237,7 +308,7 @@ async function fetchOpenMeteoAirQuality(
       },
       location: {
         city: city || 'Live Sensor Grid',
-        country: 'Live Air Quality Network',
+        country: country || 'Live Air Quality Network',
         coordinates: { lat, lon },
       },
       historical: historical.length ? historical : undefined,
@@ -329,7 +400,8 @@ export async function getAQIData(
   lat: number,
   lon: number,
   city?: string,
-  standard?: 'epa' | 'india'
+  standard?: 'epa' | 'india',
+  country?: string
 ): Promise<AQIData> {
   const isDemo = process.env.DEMO_MODE === 'true';
 
@@ -337,7 +409,7 @@ export async function getAQIData(
     return applyAQIStandard(getDemoAQI(city), standard);
   }
 
-  const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)},${city || ''},${standard || 'auto'}`;
+  const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)},${city || ''},${country || ''},${standard || 'auto'}`;
   const cached = aqiCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data;
@@ -346,7 +418,7 @@ export async function getAQIData(
   let [aqiData, weather] = await Promise.all([fetchOpenAQ(lat, lon), fetchWeather(lat, lon)]);
 
   if (!aqiData) {
-    aqiData = await fetchOpenMeteoAirQuality(lat, lon, city);
+    aqiData = await fetchOpenMeteoAirQuality(lat, lon, city, country);
   }
 
   if (!weather) {
@@ -370,8 +442,10 @@ export async function getAQIData(
       standard: 'US EPA',
       dominantPollutant: 'PM2.5',
       pollutants: aqiData.pollutants || {},
-      location: aqiData.location || { city: city || 'Unknown', country: 'Unknown' },
+      location: aqiData.location || { city: city || 'Unknown', country: country || 'Unknown' },
       weather: weather || undefined,
+      historical: aqiData.historical,
+      forecast: aqiData.forecast,
       timestamp: aqiData.timestamp || new Date().toISOString(),
       source: aqiData.source || 'OpenAQ v3',
       isDemo: false,

@@ -30,19 +30,19 @@ export function Footer() {
           </div>
           <div>
             <h3 className="font-semibold mb-4">About</h3>
-            <p className="text-sm text-slate-400 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               Built for the Urban Air Quality Challenge hackathon. Powered by Google Gemini AI and open environmental data.
             </p>
-            <p className="text-sm text-slate-400 mt-4">
-              Data sources: OpenAQ, OpenWeatherMap. AQI standards: US EPA / India NAQI.
+            <p className="text-sm text-slate-300 mt-4">
+              Data sources: Open-Meteo, OpenAQ, OpenWeatherMap. AQI standards: US EPA / India NAQI.
             </p>
           </div>
         </div>
         <div className="border-t border-slate-700 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-300">
             &copy; {CURRENT_YEAR} BreatheWise AI. Built with <Heart className="inline h-3 w-3 text-red-400" aria-label="love" /> for cleaner air.
           </p>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-400">
             Health disclaimer: This app provides general environmental guidance, not medical advice.
           </p>
         </div>

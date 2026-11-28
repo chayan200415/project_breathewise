@@ -1,11 +1,12 @@
+/**
+ * FamilyPage — Age-appropriate protection protocols and AI family advice.
+ */
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Shield, Baby, GraduationCap, User, Heart, AlertTriangle, CheckCircle2, ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { DemoBanner } from '@/components/ui/DemoBanner';
-import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { AIAdvicePanel } from '@/components/ui/AIAdvicePanel';
 import { useAQI } from '@/context/AQIContext';
 import { getFamilyProtection } from '@/services/api';
 import type { AIResponse } from '@/types';
@@ -23,18 +24,30 @@ const emergencyProtocol = [
   { level: 'AQI > 150', severity: 'High Alert', threshold: 150, actions: ['Sensitive groups stay indoors', 'Limit outdoor exercise', 'Use N95 mask outdoors', 'Run air purifier in living spaces'] },
 ];
 
+/** Family Protection Center page component. */
 export default function FamilyPage() {
   const { aqiData } = useAQI();
   const [selectedGroups, setSelectedGroups] = useState<string[]>(['adults']);
   const [concerns, setConcerns] = useState('');
   const [advice, setAdvice] = useState<AIResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const toggleGroup = (id: string) => setSelectedGroups((prev) => prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]);
+  const toggleGroup = (id: string) =>
+    setSelectedGroups((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
 
   const handleGetAdvice = async () => {
     setLoading(true);
-    try { const labels = selectedGroups.map((id) => ageGroups.find((g) => g.id === id)?.label || id); setAdvice(await getFamilyProtection(aqiData, labels, concerns)); } catch { setAdvice(null); } finally { setLoading(false); }
+    setError(null);
+    try {
+      const labels = selectedGroups.map((id) => ageGroups.find((g) => g.id === id)?.label || id);
+      setAdvice(await getFamilyProtection(aqiData, labels, concerns));
+    } catch (err) {
+      setAdvice(null);
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const aqi = aqiData?.aqi || 0;
@@ -44,7 +57,7 @@ export default function FamilyPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3"><Shield className="h-8 w-8 text-emerald-600" aria-hidden="true" /> Family Protection Center</h1>
         <p className="text-slate-600 mt-1">Age-appropriate protection guidance for every family member.</p>
-        {aqiData && <Badge variant={aqi <= 100 ? 'success' : aqi <= 200 ? 'warning' : 'danger'} size="md">Current AQI: {aqi}</Badge>}
+        {aqiData && <div className="mt-2"><Badge variant={aqi <= 100 ? 'success' : aqi <= 200 ? 'warning' : 'danger'} size="md">Current AQI: {aqi}</Badge></div>}
       </div>
 
       {aqi > 150 && (
@@ -73,7 +86,7 @@ export default function FamilyPage() {
                 <div className="rounded-xl bg-emerald-100 p-2.5"><group.icon className="h-6 w-6 text-emerald-600" aria-hidden="true" /></div>
                 <div>
                   <h3 className="font-semibold text-gray-900">{group.label}</h3>
-                  <button onClick={() => toggleGroup(group.id)} className={`text-xs font-medium ${selectedGroups.includes(group.id) ? 'text-emerald-600' : 'text-slate-400'}`} aria-pressed={selectedGroups.includes(group.id)}>{selectedGroups.includes(group.id) ? '✓ Selected' : 'Select for advice'}</button>
+                  <button type="button" onClick={() => toggleGroup(group.id)} className={`text-xs font-medium ${selectedGroups.includes(group.id) ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`} aria-pressed={selectedGroups.includes(group.id)}>{selectedGroups.includes(group.id) ? '✓ Selected' : 'Select for advice'}</button>
                 </div>
               </div>
               <ul className="space-y-2">{group.tips.map((tip) => <li key={tip} className="text-sm text-slate-600 flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 flex-shrink-0" aria-hidden="true" />{tip}</li>)}</ul>
@@ -82,24 +95,14 @@ export default function FamilyPage() {
         </div>
       </section>
 
-      <Card>
+      <Card className="mb-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Get Personalized Family Advice</h2>
         <label htmlFor="family-concerns" className="block text-sm text-slate-700 mb-2">Any specific concerns? (optional)</label>
         <textarea id="family-concerns" value={concerns} onChange={(e) => setConcerns(e.target.value)} rows={2} className="w-full rounded-xl border border-slate-200 px-4 py-2.5 mb-4 focus:ring-2 focus:ring-emerald-500 resize-none" placeholder="e.g., My child has asthma, my parents live with us..." />
-        <Button onClick={handleGetAdvice} loading={loading} disabled={selectedGroups.length === 0} icon={<ArrowRight className="h-4 w-4" />}>Get Family Protection Plan</Button>
+        <Button type="button" onClick={handleGetAdvice} loading={loading} disabled={selectedGroups.length === 0} icon={<ArrowRight className="h-4 w-4" />}>Get Family Protection Plan</Button>
       </Card>
 
-      {loading && <div className="mt-6"><LoadingSkeleton variant="card" className="h-64" /></div>}
-      {advice && !loading && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6">
-          {advice.isDemo && <div className="mb-4"><DemoBanner /></div>}
-          <Card>
-            <p className="text-slate-700 mb-4">{advice.message}</p>
-            {advice.recommendations?.map((rec, i) => <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-100 mb-3"><h4 className="font-semibold text-sm">{rec.action}</h4><p className="text-sm text-slate-600 mt-1">{rec.reason}</p><p className="text-xs text-emerald-700 mt-1">✅ {rec.benefit}</p></div>)}
-            {advice.disclaimer && <p className="text-xs text-slate-500 mt-4">{advice.disclaimer}</p>}
-          </Card>
-        </motion.div>
-      )}
+      <AIAdvicePanel response={advice} loading={loading} error={error} onRetry={handleGetAdvice} />
     </div>
   );
 }

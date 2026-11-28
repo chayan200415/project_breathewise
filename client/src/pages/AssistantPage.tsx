@@ -88,7 +88,7 @@ export default function AssistantPage() {
             <p className="text-slate-500 mb-6">Ask me anything about air quality, health precautions, or sustainable living.</p>
             <div className="flex flex-wrap justify-center gap-2">
               {suggestedQuestions.slice(0, 4).map((q) => (
-                <button key={q} onClick={() => handleSend(q)} className="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-sm font-medium hover:bg-emerald-100 transition-colors text-left">{q}</button>
+                <button key={q} type="button" onClick={() => handleSend(q)} className="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-sm font-medium hover:bg-emerald-100 transition-colors text-left">{q}</button>
               ))}
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function AssistantPage() {
 
       {messages.length > 0 && messages.length < 6 && (
         <div className="flex gap-2 overflow-x-auto pb-2 mb-2">
-          {suggestedQuestions.slice(4).map((q) => <button key={q} onClick={() => handleSend(q)} className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium hover:bg-emerald-50 hover:text-emerald-700 transition-colors">{q}</button>)}
+          {suggestedQuestions.slice(4).map((q) => <button key={q} type="button" onClick={() => handleSend(q)} className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium hover:bg-emerald-50 hover:text-emerald-700 transition-colors">{q}</button>)}
         </div>
       )}
 

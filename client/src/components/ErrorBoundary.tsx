@@ -1,12 +1,30 @@
+/**
+ * ErrorBoundary — React class component that catches unhandled render errors.
+ *
+ * Wraps the entire application (or any subtree) and shows a recovery UI with
+ * "Reload Page" and "Go Home" actions when an error is caught, preventing a
+ * blank screen.
+ *
+ * @example
+ * ```tsx
+ * <ErrorBoundary>
+ *   <App />
+ * </ErrorBoundary>
+ * ```
+ */
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from './ui/Button';
 
+/** Props accepted by {@link ErrorBoundary}. */
 interface Props {
+  /** Child components to render when no error has been caught. */
   children: ReactNode;
+  /** Optional custom fallback UI to display instead of the default error card. */
   fallback?: ReactNode;
 }
 
+/** Internal state tracking whether an error has been caught. */
 interface State {
   hasError: boolean;
   error?: Error;

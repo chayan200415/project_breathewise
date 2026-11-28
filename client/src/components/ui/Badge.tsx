@@ -1,6 +1,14 @@
+/**
+ * Badge — Small inline label for status, categories, and confidence levels.
+ *
+ * Supports six colour variants (`default`, `success`, `warning`, `danger`,
+ * `info`, `purple`) and two sizes (`sm`, `md`). An optional leading icon
+ * can be passed.
+ */
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
+/** Props for the {@link Badge} component. */
 interface BadgeProps {
   children: ReactNode;
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'purple';

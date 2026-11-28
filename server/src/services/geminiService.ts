@@ -8,6 +8,7 @@ import type { AQIData } from '../types/aqi.js';
 let genAI: GoogleGenerativeAI | null = null;
 
 function getGenAI(): GoogleGenerativeAI | null {
+  if (process.env.DEMO_MODE === 'true') return null;
   if (genAI) return genAI;
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_gemini_api_key_here') return null;
@@ -143,11 +144,7 @@ Respond in this JSON format:
     };
   } catch (err) {
     console.error('[AI] Gemini error:', (err as Error).message);
-    return {
-      message: 'I apologize, but I am temporarily unable to process your request. Please try again in a moment.',
-      disclaimer: 'AI service temporarily unavailable.',
-      isDemo: false,
-    };
+    return getDemoChatResponse(userMessage, aqiContext);
   }
 }
 

@@ -38,15 +38,27 @@ app.use(helmet({
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'https:'],
-      connectSrc: ["'self'", 'https://api.openaq.org', 'https://api.openweathermap.org'],
+      connectSrc: [
+        "'self'",
+        'https://api.openaq.org',
+        'https://api.openweathermap.org',
+        'https://air-quality-api.open-meteo.com',
+        'https://api.open-meteo.com',
+        'https://geocoding-api.open-meteo.com',
+      ],
     },
   },
   crossOriginEmbedderPolicy: false,
 }));
 
-// CORS
+// CORS (supports comma-separated allowed origins)
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
   methods: ['GET', 'POST'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   maxAge: 86400,
